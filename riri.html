@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>لعبة ريري 🎮</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#ffe6f0;
+    text-align:center;
+}
+
+#game{
+    background:#fff;
+    border:3px solid #ff4d6d;
+    display:block;
+    margin:auto;
+}
+
+button{
+    padding:12px 30px;
+    background:#ff4d6d;
+    color:white;
+    border:none;
+    border-radius:25px;
+    font-size:20px;
+    margin-top:10px;
+    cursor:pointer;
+}
+
+.score{
+    font-size:22px;
+    color:#ff0066;
+    margin:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="score">النقاط: <span id="score">0</span></div>
+<canvas id="game" width="700" height="300"></canvas>
+<button onclick="jump()">نط ⬆️</button>
+
+<audio id="jumpSound">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-jump-coin-216.mp3">
+</audio>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+/* اللاعب */
+let player = {
+    x:120,
+    y:220,
+    size:35,
+    vy:0,
+    jumping:false,
+    color:"#ff69b4"
+};
+
+/* الحواجز */
+let obstacles=[];
+let gap=200; // ≈ 20 سنتي
+let speed=5;
+
+let score=0;
+let totalScore=0; // للنهاية 2000
+
+function randomColor(){
+    return `hsl(${Math.random()*360},80%,60%)`;
+}
+
+/* نط */
+function jump(){
+    if(!player.jumping){
+        player.vy=-14;
+        player.jumping=true;
+        player.color=randomColor();
+        document.getElementById("jumpSound").play();
+    }
+}
+
+/* إضافة حاجز صغير */
+function addObstacle(){
+    obstacles.push({
+        x:canvas.width,
+        y:240,
+        w:15,
+        h:30,
+        passed:false
+    });
+}
+
+/* إعادة الجولة */
+function resetRound(){
+    obstacles=[];
+    score=0;
+    player.y=220;
+    player.vy=0;
+    player.jumping=false;
+}
+
+/* التحديث */
+function update(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    /* الجاذبية */
+    player.vy+=1;
+    player.y+=player.vy;
+    if(player.y>220){
+        player.y=220;
+        player.vy=0;
+        player.jumping=false;
+    }
+
+    /* اسم */
+    ctx.fillStyle="#ff0066";
+    ctx.font="16px Arial";
+    ctx.fillText("ريري", player.x+5, player.y-8);
+
+    /* اللاعب */
+    ctx.fillStyle=player.color;
+    ctx.fillRect(player.x,player.y,player.size,player.size);
+
+    /* إضافة الحواجز */
+    if(obstacles.length===0 || obstacles[obstacles.length-1].x < canvas.width-gap){
+        addObstacle();
+    }
+
+    obstacles.forEach(o=>{
+        o.x-=speed;
+        ctx.fillStyle="#ff4d6d";
+        ctx.fillRect(o.x,o.y,o.w,o.h);
+
+        /* تصادم */
+        if(
+            player.x < o.x+o.w &&
+            player.x+player.size > o.x &&
+            player.y < o.y+o.h &&
+            player.y+player.size > o.y
+        ){
+            alert("خسرت 😢");
+            location.reload();
+        }
+
+        /* عدّي الحاجز */
+        if(!o.passed && o.x+o.w < player.x){
+            o.passed=true;
+            score+=100;
+            totalScore+=100;
+            document.getElementById("score").innerText=totalScore;
+
+            /* عند 1000 تعيد */
+            if(score>=1000 && totalScore<2000){
+                alert("برافو يا ريري 💖 جولة جديدة!");
+                resetRound();
+            }
+
+            /* نهاية اللعبة */
+            if(totalScore>=2000){
+                alert("مبروك يا ريري 🎉 خلصتي اللعبة 2000 نقطة 👑");
+                location.reload();
+            }
+        }
+    });
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
